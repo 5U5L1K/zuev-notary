@@ -1,0 +1,91 @@
+-- 1. Таблицы
+
+create table clients (
+  id bigserial primary key,
+  name text not null,
+  activity_type text not null,
+  address text not null,
+  phone text not null
+);
+
+create table services (
+  id bigserial primary key,
+  name text not null,
+  description text,
+  fixed_price numeric(12, 2) not null check (fixed_price >= 0)
+);
+
+create table deals (
+  id bigserial primary key,
+  client_id bigint not null references clients(id) on delete cascade,
+  deal_date date not null default current_date,
+  description text,
+  total_amount numeric(12, 2) not null default 0 check (total_amount >= 0),
+  total_discount numeric(12, 2) not null default 0 check (total_discount >= 0),
+  final_amount numeric(12, 2) not null default 0 check (final_amount >= 0),
+  commission numeric(12, 2) not null default 0 check (commission >= 0)
+);
+
+create table deal_services (
+  id bigserial primary key,
+  deal_id bigint not null references deals(id) on delete cascade,
+  service_id bigint not null references services(id) on delete restrict,
+  price_at_deal numeric(12, 2) not null check (price_at_deal >= 0),
+  quantity integer not null default 1 check (quantity > 0),
+  line_amount numeric(12, 2) not null check (line_amount >= 0)
+);
+
+create table discounts (
+  id bigserial primary key,
+  name text not null,
+  description text,
+  discount_type text not null check (discount_type in ('Процентная', 'Фиксированная')),
+  discount_value numeric(12, 2) not null check (discount_value >= 0)
+);
+
+create table deal_discounts (
+  id bigserial primary key,
+  deal_id bigint not null references deals(id) on delete cascade,
+  discount_id bigint not null references discounts(id) on delete restrict,
+  applied_amount numeric(12, 2) not null check (applied_amount >= 0)
+);
+
+-- 2. Тестовые данные
+
+insert into clients (name, activity_type, address, phone)
+values
+  ('ООО "Вектор"', 'Строительная компания', 'г. Москва, ул. Лесная, д. 12', '+7 (495) 111-22-33'),
+  ('ИП Смирнов А.А.', 'Розничная торговля', 'г. Казань, пр-т Победы, д. 45', '+7 (843) 222-33-44'),
+  ('АО "Север"', 'Логистические услуги', 'г. Санкт-Петербург, Невский пр-т, д. 80', '+7 (812) 333-44-55');
+
+insert into services (name, description, fixed_price)
+values
+  ('Заверение доверенности', 'Оформление и нотариальное заверение доверенности', 2500.00),
+  ('Заверение копии документа', 'Нотариальное удостоверение копии документа', 800.00),
+  ('Сделка купли-продажи', 'Нотариальное сопровождение сделки купли-продажи', 15000.00);
+
+insert into discounts (name, description, discount_type, discount_value)
+values
+  ('Скидка постоянному клиенту', 'Предоставляется постоянным клиентам', 'Процентная', 10.00),
+  ('Сезонная скидка', 'Акция текущего месяца', 'Фиксированная', 500.00),
+  ('Корпоративная скидка', 'Для юридических лиц', 'Процентная', 5.00);
+
+insert into deals (client_id, deal_date, description, total_amount, total_discount, final_amount, commission)
+values
+  (1, '2026-03-10', 'Оформление доверенности и заверение копий документов', 4100.00, 910.00, 3190.00, 700.00),
+  (2, '2026-03-12', 'Сопровождение сделки купли-продажи', 15000.00, 1500.00, 13500.00, 2500.00),
+  (3, '2026-03-15', 'Заверение доверенности для представителя компании', 2500.00, 125.00, 2375.00, 400.00);
+
+insert into deal_services (deal_id, service_id, price_at_deal, quantity, line_amount)
+values
+  (1, 1, 2500.00, 1, 2500.00),
+  (1, 2, 800.00, 2, 1600.00),
+  (2, 3, 15000.00, 1, 15000.00),
+  (3, 1, 2500.00, 1, 2500.00);
+
+insert into deal_discounts (deal_id, discount_id, applied_amount)
+values
+  (1, 1, 410.00),
+  (1, 2, 500.00),
+  (2, 1, 1500.00),
+  (3, 3, 125.00);
